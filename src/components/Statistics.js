@@ -79,19 +79,13 @@ function Statistics({ wines, onShowGlobalStats, onShowVeganProducers }) {
  };
 
  const countryStyle = {
-   height: '100%',
-   maxHeight: '120px',
-   overflow: 'hidden',
-   textOverflow: 'ellipsis',
-   display: '-webkit-box',
-   WebkitLineClamp: 2,
-   WebkitBoxOrient: 'vertical',
    fontSize: {
      xs: '1.5rem',
      sm: '2rem',
      md: 'clamp(1.5rem, 2vw, 2.125rem)'
    },
-   lineHeight: 1.2
+   lineHeight: 1.2,
+   wordBreak: 'break-word'
  };
 
  return (
