@@ -119,7 +119,7 @@ function WineList({ wines, page, setPage, rowsPerPage, setRowsPerPage }) {
              .slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage)
              .map((wine, index) => (
                <TableRow 
-                 key={index} 
+                 key={`${wine.producer}-${wine.name}-${index}`}
                  sx={tableRowStyle}
                >
                  <TableCell sx={{ 

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import Papa from 'papaparse';
 import { Container, CssBaseline, ThemeProvider, createTheme, Dialog, DialogTitle, DialogContent, Typography, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Paper, IconButton, Box } from '@mui/material';
 import Brightness4Icon from '@mui/icons-material/Brightness4';
@@ -6,6 +6,7 @@ import Brightness7Icon from '@mui/icons-material/Brightness7';
 import SearchBar from './components/SearchBar';
 import WineList from './components/WineList';
 import Statistics from './components/Statistics';
+import { isVegan } from './utils/wineUtils';
 
 function App() {
   const [mode, setMode] = useState('light');
@@ -156,10 +157,6 @@ function App() {
     transition: 'all 0.3s ease'
   };
 
-  const normalizeName = (name) => {
-    return name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[''`]/g, "'").toLowerCase();
-  };
-
   // Caricamento dati CSV
   useEffect(() => {
     const loadCSV = async () => {
@@ -194,7 +191,7 @@ function App() {
     loadCSV();
   }, []);
 
-  const getVeganProducers = () => {
+  const veganProducers = useMemo(() => {
     const producersMap = {};
 
     wines.forEach(wine => {
@@ -207,36 +204,29 @@ function App() {
       }
 
       producersMap[wine.producer].wines.push(wine);
-      const isVegan = !wine.label.toLowerCase().includes('not vegan') && 
-                     wine.label.toLowerCase().includes('vegan friendly');
-      if (!isVegan) {
+      if (!isVegan(wine.label)) {
         producersMap[wine.producer].allVegan = false;
       }
     });
 
-    const veganProducers = Object.entries(producersMap)
+    return Object.entries(producersMap)
       .filter(([_, info]) => info.allVegan && info.wines.length >= 2)
       .map(([producer, info]) => ({
         producer_name: producer,
         country: info.country,
         wines_count: info.wines.length
       }))
-      .sort((a, b) => normalizeName(a.producer_name).localeCompare(normalizeName(b.producer_name)));
+      .sort((a, b) => a.producer_name.toLowerCase().localeCompare(b.producer_name.toLowerCase()));
+  }, [wines]);
 
-    return veganProducers;
-  };
-
-  const getGlobalStats = () => {
+  const globalStats = useMemo(() => {
     const countryStats = wines.reduce((acc, wine) => {
-      const isVegan = !wine.label.toLowerCase().includes('not vegan') && 
-                     wine.label.toLowerCase().includes('vegan friendly');
-      
       if (!acc[wine.origin]) {
         acc[wine.origin] = { total: 0, vegan: 0 };
       }
       
       acc[wine.origin].total += 1;
-      if (isVegan) acc[wine.origin].vegan += 1;
+      if (isVegan(wine.label)) acc[wine.origin].vegan += 1;
       
       return acc;
     }, {});
@@ -249,7 +239,7 @@ function App() {
         vegan: stats.vegan,
         percentage: ((stats.vegan / stats.total) * 100).toFixed(1)
       }));
-  };
+  }, [wines]);
 
   return (
     <ThemeProvider theme={theme}>
@@ -315,7 +305,7 @@ function App() {
                     </TableRow>
                   </TableHead>
                   <TableBody>
-                    {getGlobalStats().map(stat => (
+                    {globalStats.map(stat => (
                       <TableRow key={stat.country}>
                         <TableCell>{stat.country}</TableCell>
                         <TableCell align="right">{stat.total}</TableCell>
@@ -347,7 +337,7 @@ function App() {
                     </TableRow>
                   </TableHead>
                   <TableBody>
-                    {getVeganProducers().map((producer) => (
+                    {veganProducers.map((producer) => (
                       <TableRow key={producer.producer_name}>
                         <TableCell>{producer.producer_name}</TableCell>
                         <TableCell>{producer.country}</TableCell>

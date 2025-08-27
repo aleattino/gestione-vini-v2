@@ -1,5 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useCallback } from 'react';
 import { Paper, TextField, Checkbox, FormControlLabel, Grid, MenuItem, Select, FormControl, InputLabel, Button, Dialog, DialogTitle, DialogContent, DialogActions, useTheme } from '@mui/material';
+import { isVegan } from '../utils/wineUtils';
+import { debounce } from '../utils/debounce';
 
 function SearchBar({ wines, setFilteredWines, setPage }) {
  const theme = useTheme();
@@ -16,11 +18,6 @@ function SearchBar({ wines, setFilteredWines, setPage }) {
  });
 
  const countries = [...new Set(wines.map(wine => wine.origin))].sort();
-
- const isVegan = (label) => {
-   const labelLower = label.toLowerCase();
-   return !labelLower.includes('not vegan') && labelLower.includes('vegan friendly');
- };
 
  const handleFilter = (searchStr = search, vegan = onlyVegan, type = searchType, country = selectedCountry) => {
    let filtered = wines;
@@ -54,6 +51,8 @@ function SearchBar({ wines, setFilteredWines, setPage }) {
    setFilteredWines(filtered);
    setPage(0);
  };
+
+ const debouncedFilter = useCallback(debounce(handleFilter, 300), [wines, setFilteredWines, setPage]);
 
  const handleAdvancedSearch = () => {
    let filtered = wines;
@@ -182,8 +181,9 @@ function SearchBar({ wines, setFilteredWines, setPage }) {
              label="Cerca"
              value={search}
              onChange={(e) => {
-               setSearch(e.target.value);
-               handleFilter(e.target.value);
+               const newSearch = e.target.value;
+               setSearch(newSearch);
+               debouncedFilter(newSearch, onlyVegan, searchType, selectedCountry);
              }}
              sx={inputStyle}
            />
